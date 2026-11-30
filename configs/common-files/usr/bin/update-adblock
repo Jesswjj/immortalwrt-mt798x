@@ -1,6 +1,10 @@
 #!/bin/sh
-# Dual-Layer Mobile Adblock Updater & Boot Loader (AWAvenue + anti-AD + Mobile HTTP-DNS)
+# Dual-Layer Mobile Adblock Updater & Boot Loader (AWAvenue + anti-AD + Mobile HTTP-DNS + GitHub TLS Accelerator)
 mkdir -p /etc/dnsmasq.d /etc/openclash/rule_provider
+
+if [ "$(uci -q get dhcp.lan.ignore)" = "1" ] && [ -f /sys/kernel/debug/hnat/hook_toggle ]; then
+    echo 0 > /sys/kernel/debug/hnat/hook_toggle
+fi
 
 DNSMASQ_TMP_DIR=$(ls -d /tmp/dnsmasq*.d 2>/dev/null | head -n 1)
 [ -z "$DNSMASQ_TMP_DIR" ] && DNSMASQ_TMP_DIR="/tmp/dnsmasq.cfg01411c.d"
@@ -26,13 +30,15 @@ if [ "$1" != "--boot-only" ]; then
     [ -s /etc/openclash/rule_provider/AWAvenue-Ads-Rule-Clash.mrs.tmp ] && mv /etc/openclash/rule_provider/AWAvenue-Ads-Rule-Clash.mrs.tmp /etc/openclash/rule_provider/AWAvenue-Ads-Rule-Clash.mrs
 fi
 
-# Strip false-positive GitHub domains from anti-AD before loading into dnsmasq
-grep -vE "github\.com|githubusercontent\.com|githubassets\.com" \
-    /etc/dnsmasq.d/awavenue-adblock.conf \
+# Strip false-positive GitHub domains from anti-AD and prepend github-hosts.conf
+cat /etc/dnsmasq.d/github-hosts.conf > "$DNSMASQ_TMP_DIR/99-adblock.conf" 2>/dev/null || true
+cat /etc/dnsmasq.d/awavenue-adblock.conf \
     /etc/dnsmasq.d/mobile-httpdns-block.conf \
-    /etc/dnsmasq.d/anti-ad-for-dnsmasq.conf 2>/dev/null > "$DNSMASQ_TMP_DIR/99-adblock.conf"
+    /etc/dnsmasq.d/anti-ad-for-dnsmasq.conf 2>/dev/null | \
+    grep -vE "github\.com|githubusercontent\.com|githubassets\.com" >> "$DNSMASQ_TMP_DIR/99-adblock.conf"
 
 sed -i "/log-facility=/d" /etc/dnsmasq.conf 2>/dev/null || true
 /etc/init.d/dnsmasq reload 2>/dev/null || /etc/init.d/dnsmasq restart 2>/dev/null
-sed -e "s|/#$|/|g" /etc/dnsmasq.d/awavenue-adblock.conf /etc/dnsmasq.d/mobile-httpdns-block.conf > /tmp/modem_adblock.conf
+cat /etc/dnsmasq.d/github-hosts.conf > /tmp/modem_adblock.conf 2>/dev/null || true
+sed -e "s|/#$|/|g" /etc/dnsmasq.d/awavenue-adblock.conf /etc/dnsmasq.d/mobile-httpdns-block.conf >> /tmp/modem_adblock.conf
 ln -sf /tmp/modem_adblock.conf /www/adblock.conf

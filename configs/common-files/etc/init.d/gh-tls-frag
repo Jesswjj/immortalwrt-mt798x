@@ -1,0 +1,15 @@
+#!/bin/sh /etc/rc.common
+START=98
+STOP=10
+USE_PROCD=1
+
+start_service() {
+    # In AP/Side-router mode, disable mtkhnat hook so single-arm br-lan proxy traffic is never dropped after 5 packets
+    if [ "$(uci -q get dhcp.lan.ignore)" = "1" ] && [ -f /sys/kernel/debug/hnat/hook_toggle ]; then
+        echo 0 > /sys/kernel/debug/hnat/hook_toggle
+    fi
+    procd_open_instance
+    procd_set_param command /usr/bin/gh-tls-frag
+    procd_set_param respawn 3600 2 0
+    procd_close_instance
+}
