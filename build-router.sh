@@ -52,6 +52,11 @@ prepare_overlay() {
         fi
     else
         echo "🌐 [2/3] 使用纯公开脱敏模式 (--public)，不注入任何私人密钥..."
+        if [ -n "$PRIV_ROOT" ] && [ -d "$PRIV_ROOT/common/etc/openclash" ]; then
+            mkdir -p "$TOPDIR/files/etc/openclash" "$TOPDIR/files/etc/config"
+            cp -a "$PRIV_ROOT/common/etc/openclash/." "$TOPDIR/files/etc/openclash/"
+            [ -f "$PRIV_ROOT/common/etc/config/openclash" ] && cp -a "$PRIV_ROOT/common/etc/config/openclash" "$TOPDIR/files/etc/config/openclash"
+        fi
     fi
 }
 
