@@ -68,13 +68,17 @@ uci -q delete dropbear.@dropbear[0].Interface
 uci -q delete dropbear.@dropbear[0].DirectInterface
 uci commit dropbear
 
-# 5. Enable MediaTek HNAT Hardware Offloading (5 pps fast bind + conntrack sync + FullCone + BBR)
+# 5. Enable MediaTek HNAT Hardware Offloading + WED Wi-Fi Hardware Offload
 uci -q set turboacc.config.fastpath='mediatek_hnat'
 uci -q set turboacc.config.fastpath_mh_bind_rate='5'
 uci -q set turboacc.config.fastpath_mh_update_nfct='1'
 uci -q set turboacc.config.fullcone='1'
 uci -q set turboacc.config.tcpcca='bbr'
 uci commit turboacc
+
+if [ -f /etc/modules.d/mt7915e ] && ! grep -q "wed_enable=Y" /etc/modules.d/mt7915e; then
+    echo "options mt7915e wed_enable=Y" >> /etc/modules.d/mt7915e
+fi
 
 # 6. Board-Specific Front Panel LED Bindings (ASR3000 2.4G / 5G Wi-Fi LEDs)
 if [ "$BOARD" = "abt,asr3000" ]; then
@@ -95,20 +99,12 @@ if [ "$BOARD" = "abt,asr3000" ]; then
 fi
 
 # Enable boot & daily cron for mobile adblock (AWAvenue + anti-AD + HTTP-DNS block)
-uci set dhcp.@dnsmasq[0].logqueries="1"
+uci -q delete dhcp.@dnsmasq[0].logqueries
 uci commit dhcp
 chmod +x /usr/bin/adlog 2>/dev/null || true
+chmod +x /usr/bin/update-adblock 2>/dev/null || true
 
 grep -q "update-adblock" /etc/rc.local 2>/dev/null || sed -i "/exit 0/i /usr/bin/update-adblock --boot-only &" /etc/rc.local
-uci set dhcp.@dnsmasq[0].logqueries="1"
-uci commit dhcp
-chmod +x /usr/bin/adlog 2>/dev/null || true
-
 grep -q "update-adblock" /etc/crontabs/root 2>/dev/null || echo "30 4 * * * /usr/bin/update-adblock >/dev/null 2>&1" >> /etc/crontabs/root
-uci set dhcp.@dnsmasq[0].logqueries="1"
-uci commit dhcp
-chmod +x /usr/bin/adlog 2>/dev/null || true
-
-chmod +x /usr/bin/update-adblock 2>/dev/null || true
 
 exit 0

@@ -137,6 +137,7 @@ set_router_mode() {
     uci commit dhcp
 
     # 5. Configure Firewall Zones (lan -> lan; wan + wan6 -> wan)
+    uci set firewall.@defaults[0].drop_invalid='1'
     uci -q del_list firewall.@zone[0].network='wan6'
     uci -q del_list firewall.@zone[0].network='lan'
     uci add_list firewall.@zone[0].network='lan'
@@ -178,7 +179,6 @@ set_ap_mode() {
     uci set network.lan.netmask='255.255.255.0'
     uci set network.lan.gateway="$gw_ip"
     uci -q delete network.lan.dns
-    uci add_list network.lan.dns="$gw_ip"
     uci add_list network.lan.dns='223.5.5.5'
     uci add_list network.lan.dns='119.29.29.29'
     uci -q delete network.lan.ip6assign
@@ -210,7 +210,8 @@ set_ap_mode() {
     uci -q delete dhcp.wan6.master
     uci commit dhcp
 
-    # 5. Move wan6 into lan firewall zone so br-lan is never NATed
+    # 5. Move wan6 into lan firewall zone so br-lan is never NATed, and disable drop_invalid for asymmetric side-router traffic
+    uci -q delete firewall.@defaults[0].drop_invalid
     uci -q del_list firewall.@zone[1].network='wan6'
     uci -q del_list firewall.@zone[0].network='wan6'
     uci add_list firewall.@zone[0].network='wan6'
