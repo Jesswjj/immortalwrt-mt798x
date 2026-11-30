@@ -38,7 +38,7 @@ cat /etc/dnsmasq.d/awavenue-adblock.conf \
     grep -vE "github\.com|githubusercontent\.com|githubassets\.com" >> "$DNSMASQ_TMP_DIR/99-adblock.conf"
 
 sed -i "/log-facility=/d" /etc/dnsmasq.conf 2>/dev/null || true
-/etc/init.d/dnsmasq reload 2>/dev/null || /etc/init.d/dnsmasq restart 2>/dev/null
+/etc/init.d/dnsmasq restart 2>/dev/null
 cat /etc/dnsmasq.d/github-hosts.conf > /tmp/modem_adblock.conf 2>/dev/null || true
 sed -e "s|/#$|/|g" /etc/dnsmasq.d/awavenue-adblock.conf /etc/dnsmasq.d/mobile-httpdns-block.conf >> /tmp/modem_adblock.conf
 ln -sf /tmp/modem_adblock.conf /www/adblock.conf
