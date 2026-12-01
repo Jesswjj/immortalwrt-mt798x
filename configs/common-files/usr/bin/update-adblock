@@ -1,5 +1,5 @@
 #!/bin/sh
-# Dual-Layer Mobile Adblock Updater & Boot Loader (AWAvenue + anti-AD + Mobile HTTP-DNS + GitHub TLS Accelerator)
+# Dual-Layer Mobile Adblock Updater & Boot Loader (AWAvenue + anti-AD + Mobile HTTP-DNS + GitHub/Steam TLS Accelerator)
 mkdir -p /etc/dnsmasq.d /etc/openclash/rule_provider
 
 if [ "$(uci -q get dhcp.lan.ignore)" = "1" ] && [ -f /sys/kernel/debug/hnat/hook_toggle ]; then
@@ -30,12 +30,12 @@ if [ "$1" != "--boot-only" ]; then
     [ -s /etc/openclash/rule_provider/AWAvenue-Ads-Rule-Clash.mrs.tmp ] && mv /etc/openclash/rule_provider/AWAvenue-Ads-Rule-Clash.mrs.tmp /etc/openclash/rule_provider/AWAvenue-Ads-Rule-Clash.mrs
 fi
 
-# Strip false-positive GitHub domains from anti-AD and prepend github-hosts.conf
+# Strip false-positive GitHub/Steam domains from anti-AD and prepend github-hosts.conf
 cat /etc/dnsmasq.d/github-hosts.conf > "$DNSMASQ_TMP_DIR/99-adblock.conf" 2>/dev/null || true
 cat /etc/dnsmasq.d/awavenue-adblock.conf \
     /etc/dnsmasq.d/mobile-httpdns-block.conf \
     /etc/dnsmasq.d/anti-ad-for-dnsmasq.conf 2>/dev/null | \
-    grep -vE "github\.com|githubusercontent\.com|githubassets\.com" >> "$DNSMASQ_TMP_DIR/99-adblock.conf"
+    grep -vE "github\.com|githubusercontent\.com|githubassets\.com|steampowered\.com|steamstatic\.com|akamaihd\.net" >> "$DNSMASQ_TMP_DIR/99-adblock.conf"
 
 sed -i "/log-facility=/d" /etc/dnsmasq.conf 2>/dev/null || true
 /etc/init.d/dnsmasq restart 2>/dev/null
