@@ -68,6 +68,36 @@ uci -q delete dropbear.@dropbear[0].Interface
 uci -q delete dropbear.@dropbear[0].DirectInterface
 uci commit dropbear
 
+# 4b. Disable miniupnpd by default (prevents security exposure & redundant background polling in AP/Router modes)
+uci -q set upnpd.config.enabled='0'
+uci commit upnpd 2>/dev/null || true
+/etc/init.d/miniupnpd disable 2>/dev/null || true
+
+# 4c. Optimize Ruby 3.4 & OpenClash memory/watchdog behavior for 256MB MT7981 boards
+if [ -f /usr/bin/ruby ] && [ -x /usr/lib/ruby/ruby3.4-bin ]; then
+    cat << "RUBY_EOF" > /usr/bin/ruby
+#!/bin/sh
+export RUBY_GC_HEAP_INIT_SLOTS=4096
+export RUBY_GC_HEAP_FREE_SLOTS=1024
+export RUBY_GC_HEAP_GROWTH_FACTOR=1.25
+exec /usr/lib/ruby/ruby3.4-bin --disable-gems "$@"
+RUBY_EOF
+    chmod +x /usr/bin/ruby
+fi
+
+if [ -f /etc/init.d/openclash ] && ! grep -q "GOMEMLIMIT" /etc/init.d/openclash; then
+    sed -i "/procd_set_param env SAFE_PATHS/a\\   procd_append_param env GOMEMLIMIT=40MiB" /etc/init.d/openclash
+fi
+
+if [ -f /usr/share/openclash/yml_change.sh ]; then
+    sed -i "s/Value\['ntp'\]\['write-to-system'\] = true/Value['ntp']['write-to-system'] = false/g" /usr/share/openclash/yml_change.sh
+fi
+
+if [ -f /usr/share/openclash/openclash_watchdog.sh ]; then
+    sed -i "s/netstat -nlp |grep -w \$dns_port/netstat -nlup |grep -w \$dns_port/g" /usr/share/openclash/openclash_watchdog.sh
+fi
+
+
 # 5. Enable MediaTek HNAT Hardware Offloading + WED Wi-Fi Hardware Offload
 uci -q set turboacc.config.fastpath='mediatek_hnat'
 uci -q set turboacc.config.fastpath_mh_bind_rate='5'
